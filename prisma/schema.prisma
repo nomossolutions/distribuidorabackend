@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+}
+
+enum SaleStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(EMPLOYEE)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  products  Product[]
+}
+
+model Product {
+  id          Int         @id @default(autoincrement())
+  name        String
+  barcode     String?
+  categoryId  Int?
+  brand       String?
+  description String?
+  cost        Float       @default(0)
+  price       Float       @default(0)
+  stock       Int         @default(0)
+  minStock    Int         @default(0)
+  maxStock    Int         @default(0)
+  measureUnit String      @default("unidad")
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  category    Category?   @relation(fields: [categoryId], references: [id])
+  saleItems   SaleItem[]
+  purchases   Purchase[]
+}
+
+model Client {
+  id           Int      @id @default(autoincrement())
+  name         String
+  businessName String?
+  ruc          String?  @unique
+  dni          String?
+  email        String?  @unique
+  phone        String?
+  address      String?
+  creditLimit  Float    @default(0)
+  discount     Float    @default(0)
+  notes        String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  sales        Sale[]
+}
+
+model Employee {
+  id              Int       @id @default(autoincrement())
+  name            String
+  dni             String?
+  email           String    @unique
+  phone           String?
+  address         String?
+  position        String?
+  horasTrabajadas Int       @default(0)
+  precioPorHora   Float     @default(0)
+  sueldoTotal     Float     @default(0)
+  role            Role      @default(EMPLOYEE)
+  active          Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  sales           Sale[]
+  payrolls        Payroll[]
+}
+
+model Payroll {
+  id              Int      @id @default(autoincrement())
+  employeeId      Int
+  period          String
+  horasTrabajadas Int      @default(0)
+  precioPorHora   Float    @default(0)
+  sueldoCalculado Float    @default(0)
+  bonus           Float    @default(0)
+  deductions      Float    @default(0)
+  sueldoFinal     Float    @default(0)
+  paid            Boolean  @default(false)
+  paidAt          DateTime?
+  notes           String?
+  createdAt       DateTime @default(now())
+  employee        Employee @relation(fields: [employeeId], references: [id])
+}
+
+model Sale {
+  id            Int           @id @default(autoincrement())
+  clientId      Int
+  employeeId    Int
+  status        SaleStatus    @default(PENDING)
+  paymentMethod PaymentMethod
+  subtotal      Float         @default(0)
+  tax           Float         @default(0)
+  discount      Float         @default(0)
+  total         Float         @default(0)
+  notes         String?
+  createdAt     DateTime      @default(now())
+  client        Client        @relation(fields: [clientId], references: [id])
+  employee      Employee      @relation(fields: [employeeId], references: [id])
+  items         SaleItem[]
+}
+
+model SaleItem {
+  id        Int     @id @default(autoincrement())
+  saleId    Int
+  productId Int
+  quantity  Int
+  price     Float
+  sale      Sale    @relation(fields: [saleId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Supplier {
+  id           Int      @id @default(autoincrement())
+  name         String
+  businessName String?
+  ruc          String?  @unique
+  email        String?
+  phone        String?
+  address      String?
+  notes        String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  purchases    Purchase[]
+}
+
+enum PurchaseStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+model Purchase {
+  id            Int            @id @default(autoincrement())
+  supplierId    Int
+  productId     Int
+  quantity      Int
+  cost          Float          @default(0)
+  invoiceNumber String?
+  status        PurchaseStatus @default(PENDING)
+  paymentMethod PaymentMethod
+  subtotal      Float          @default(0)
+  tax           Float          @default(0)
+  total         Float          @default(0)
+  notes         String?
+  createdAt     DateTime       @default(now())
+  supplier      Supplier       @relation(fields: [supplierId], references: [id])
+  product       Product        @relation(fields: [productId], references: [id])
+}
